@@ -147,6 +147,27 @@ class MarketSimulator:
             )
         return snapshots
 
+    def force_regime(self, regime: str) -> None:
+        """Rebuild the whole price path under a single fixed regime.
+
+        Assigning to ``_regimes`` alone is not enough and was an actual bug in the
+        stress harness: prices are materialised in ``__init__`` from that list, so
+        patching it afterwards changed only what ``regime_at`` reported, never what
+        the accounts traded against. The three regime rows in the report were
+        identical because they were literally the same run. Rebuilding makes the
+        stress arm genuinely different input.
+        """
+        if regime not in REGIME_EFFECT:
+            raise ValueError(f"unknown regime '{regime}'")
+        self._regimes = [regime] * self.ticks
+        self._snapshots = self._build()
+        self._digests = [s.snapshot_digest() for s in self._snapshots]
+        self._series = {
+            isin: [snap.prices_paise[isin] for snap in self._snapshots if isin in snap.prices_paise]
+            for isin in self.universe.isins
+        }
+        self._factor_cache = {}
+
     def snapshot(self, tick: int) -> MarketSnapshot:
         return self._snapshots[tick]
 

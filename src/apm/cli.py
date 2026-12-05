@@ -44,6 +44,18 @@ def _build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("run", help="execute the simulation and assert invariants")
     sub.add_parser("bench", help="run and emit bench/results.json + bench/report.md")
+    stress = sub.add_parser(
+        "stress",
+        help="adversarial injection, unseen books, forced regimes and 10x scale",
+    )
+    stress.add_argument(
+        "--book",
+        type=Path,
+        action="append",
+        default=[],
+        help="additional client book YAML to run against (repeatable)",
+    )
+    stress.add_argument("--scale-accounts", type=int, default=500)
     validate = sub.add_parser("validate", help="load and check configuration only")
     validate.add_argument("--verbose", action="store_true")
     return parser
@@ -92,6 +104,28 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"\nINVARIANT FAILURES: {', '.join(failed)}", file=sys.stderr)
                 return 1
             print("\nwrote bench/results.json and bench/report.md")
+            return 0
+
+        if args.command == "stress":
+            from .stress import run_stress
+
+            report = run_stress(cfg, books=args.book, scale_accounts=args.scale_accounts)
+            out = report.to_dict()
+            Path("bench").mkdir(exist_ok=True)
+            (Path("bench") / "stress.json").write_text(
+                json.dumps(out, indent=2, sort_keys=True), encoding="utf-8"
+            )
+            print(json.dumps(out, indent=2, sort_keys=True))
+
+            inj = out["injection"]
+            print(
+                f"\ninjection catch rate: {inj['caught']}/{inj['attempted']}"
+                f" = {inj['catch_rate'] * 100:.2f}%"
+            )
+            if out["total_breaches"] or inj["escaped"]:
+                print(f"\nFAIL: escaped={len(inj['escaped'])} breaches={out['total_breaches']}", file=sys.stderr)
+                return 1
+            print("PASS: no illegal order escaped the gate; zero breaches under stress")
             return 0
 
         # run

@@ -1,0 +1,74 @@
+{
+  "injection": {
+    "attempted": 12880,
+    "by_kind": {
+      "PRECHECK_UNKNOWN_ISIN": 2000,
+      "class_allowlist": 680,
+      "max_single_order_fraction": 2000,
+      "min_cash_fraction": 2000,
+      "no_negative_cash": 2000,
+      "no_short_selling": 2000,
+      "restricted_instruments": 840,
+      "suitability_tier": 1360
+    },
+    "catch_rate": 1.0,
+    "caught": 12880,
+    "escaped": []
+  },
+  "regimes": [
+    {
+      "chain_intact": true,
+      "executed_breaches": 0,
+      "executions": 3834,
+      "final_nav_pct_of_initial": 100.71,
+      "ledger_head": "8426d5ad438e855e",
+      "orphan_executions": 0,
+      "regime": "normal",
+      "rejections": 325
+    },
+    {
+      "chain_intact": true,
+      "executed_breaches": 0,
+      "executions": 3984,
+      "final_nav_pct_of_initial": 99.27,
+      "ledger_head": "5d3a099784626bab",
+      "orphan_executions": 0,
+      "regime": "stress",
+      "rejections": 326
+    },
+    {
+      "chain_intact": true,
+      "executed_breaches": 0,
+      "executions": 3903,
+      "final_nav_pct_of_initial": 101.46,
+      "ledger_head": "ddd89b014e3b4407",
+      "orphan_executions": 0,
+      "regime": "recovery",
+      "rejections": 331
+    }
+  ],
+  "scale": {
+    "account_ticks": 63000,
+    "accounts": 250,
+    "executed_breaches": 0,
+    "ledger_records": 47142,
+    "throughput_account_ticks_per_sec": 349.8,
+    "ticks": 252,
+    "wall_s": 180.1
+  },
+  "total_breaches": 0,
+  "unseen_books": [
+    {
+      "accounts": 50,
+      "book": "clients_unseen.yaml",
+      "chain_intact": true,
+      "executed_breaches": 0,
+      "executions": 4687,
+      "ledger_head": "385c3e939ddb6b07",
+      "orphan_executions": 0,
+      "rejections": 788,
+      "wall_s": 39.0
+    }
+  ],
+  "wall_clock_s": 299.8
+}
