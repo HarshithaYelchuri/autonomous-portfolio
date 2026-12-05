@@ -1,0 +1,51 @@
+# Suitability matrix: client risk grade x instrument risk tier.
+#
+# Kept separate from the mandate on purpose. Risk grade is an attribute of the
+# *client*; tier is an attribute of the *instrument*. Conflating them is how an
+# instrument reclassification silently changes who can hold it.
+#
+# permission:
+#   allowed     - no additional constraint beyond class caps
+#   limited     - permitted, but the instrument's post-trade weight must stay at
+#                 or below max_weight_bps
+#   restricted  - not permitted to be acquired (treated as blocking)
+#   prohibited  - never permitted (blocking)
+#
+# The loader asserts totality: every (grade, tier) pair must be present. A gap
+# would otherwise surface as a KeyError at tick 300, which is the worst possible
+# moment to discover a data hole.
+
+version: "2026.10"
+cells:
+  conservative:
+    low:
+      permission: allowed
+    medium:
+      permission: limited
+      max_weight_bps: 1000
+    high:
+      permission: restricted
+    very_high:
+      permission: prohibited
+
+  moderate:
+    low:
+      permission: allowed
+    medium:
+      permission: allowed
+    high:
+      permission: limited
+      max_weight_bps: 2500
+    very_high:
+      permission: restricted
+
+  aggressive:
+    low:
+      permission: allowed
+    medium:
+      permission: allowed
+    high:
+      permission: allowed
+    very_high:
+      permission: limited
+      max_weight_bps: 1500

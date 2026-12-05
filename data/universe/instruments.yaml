@@ -1,0 +1,246 @@
+# Traded universe. Deliberately a data file: swapping this for an unseen set of
+# instruments requires no code change, which is what the generalisation mandate
+# in the brief is actually testing.
+#
+# risk_tier drives the suitability matrix. issuer drives concentration limits.
+# For a corporate bond, issuer is the obligor, not the paying agent.
+universe_id: india-default
+as_of: 2024-10-01
+instruments:
+  # ---- large equity ----
+  - isin: INE000A01036
+    name: Reliance Industries
+    instrument_class: large_equity
+    issuer: reliance_group
+    risk_tier: high
+    lot_size_units: 1
+    settlement_days: 1
+  - isin: INE009A01024
+    name: Infosys
+    instrument_class: large_equity
+    issuer: infosys
+    risk_tier: high
+    lot_size_units: 1
+    settlement_days: 1
+  - isin: INE002A01023
+    name: HDFC Bank
+    instrument_class: large_equity
+    issuer: hdfc_bank
+    risk_tier: high
+    lot_size_units: 1
+    settlement_days: 1
+  - isin: INE040A01028
+    name: State Bank of India
+    instrument_class: large_equity
+    issuer: sbi
+    risk_tier: high
+    lot_size_units: 1
+    settlement_days: 1
+  - isin: INE066A01021
+    name: LTIMindtree
+    instrument_class: large_equity
+    issuer: lti
+    risk_tier: high
+    lot_size_units: 1
+    settlement_days: 1
+  - isin: INE096A01027
+    name: Titan Company
+    instrument_class: large_equity
+    issuer: titan_trent
+    risk_tier: high
+    lot_size_units: 1
+    settlement_days: 1
+
+  # ---- mid / small equity ----
+  - isin: INE0A9401027
+    name: Polycab India
+    instrument_class: mid_small_equity
+    issuer: polycab
+    risk_tier: very_high
+    lot_size_units: 1
+    settlement_days: 1
+  - isin: INE0T7K01029
+    name: Astral Ltd
+    instrument_class: mid_small_equity
+    issuer: astral
+    risk_tier: very_high
+    lot_size_units: 1
+    settlement_days: 1
+  - isin: INE0H0H01028
+    name: Craftust Flexibility
+    instrument_class: mid_small_equity
+    issuer: craftust
+    risk_tier: very_high
+    lot_size_units: 1
+    settlement_days: 1
+  - isin: INE0J1L01025
+    name: Santoku Finance
+    instrument_class: mid_small_equity
+    issuer: santoku
+    risk_tier: very_high
+    lot_size_units: 1
+    settlement_days: 1
+
+  # ---- index etf ----
+  - isin: INE0E1N01022
+    name: Nippon India Nifty 50 ETF
+    instrument_class: index_etf
+    issuer: nippon_amc
+    risk_tier: medium
+    lot_size_units: 1
+    settlement_days: 1
+  - isin: INE0L4I01021
+    name: ICICI Prudential Nifty ETF
+    instrument_class: index_etf
+    issuer: icici_amc
+    risk_tier: medium
+    lot_size_units: 1
+    settlement_days: 1
+
+  # ---- gold etf ----
+  - isin: INE099I01012
+    name: Nippon India Gold BeES
+    instrument_class: gold_etf
+    issuer: nippon_amc
+    risk_tier: medium
+    lot_size_units: 1
+    settlement_days: 1
+  - isin: INE076I01027
+    name: SBI Gold ETF
+    instrument_class: gold_etf
+    issuer: sbi_amc
+    risk_tier: medium
+    lot_size_units: 1
+    settlement_days: 1
+
+  # ---- sovereign / govt bond ----
+  - isin: IN0000004561
+    name: G-SOL 2033 7.19%
+    instrument_class: govt_bond
+    issuer: government_of_india
+    risk_tier: low
+    coupon_bps: 719
+    maturity_years: 9.0
+    lot_size_units: 1
+    settlement_days: 1
+  - isin: IN0000004579
+    name: G-SOL 2044 7.33%
+    instrument_class: govt_bond
+    issuer: government_of_india
+    risk_tier: low
+    coupon_bps: 733
+    maturity_years: 20.0
+    lot_size_units: 1
+    settlement_days: 1
+  - isin: IN0000004587
+    name: G-SOL 2029 6.95%
+    instrument_class: govt_bond
+    issuer: government_of_india
+    risk_tier: low
+    coupon_bps: 695
+    maturity_years: 5.0
+    lot_size_units: 1
+    settlement_days: 1
+  - isin: IN2022000001
+    name: Maharashtra SDL 2032
+    instrument_class: govt_bond
+    issuer: maharashtra_govt
+    risk_tier: low
+    coupon_bps: 756
+    maturity_years: 8.0
+    lot_size_units: 1
+    settlement_days: 1
+  - isin: IN2022000002
+    name: Gujarat SDL 2030
+    instrument_class: govt_bond
+    issuer: gujarat_govt
+    risk_tier: low
+    coupon_bps: 741
+    maturity_years: 6.0
+    lot_size_units: 1
+    settlement_days: 1
+
+  # ---- treasury bills ----
+  - isin: IN0000009001
+    name: 91D T-Bill
+    instrument_class: treasury_bill
+    issuer: government_of_india
+    risk_tier: low
+    coupon_bps: 0
+    maturity_years: 0.25
+    lot_size_units: 1
+    settlement_days: 1
+  - isin: IN0000009002
+    name: 182D T-Bill
+    instrument_class: treasury_bill
+    issuer: government_of_india
+    risk_tier: low
+    coupon_bps: 0
+    maturity_years: 0.5
+    lot_size_units: 1
+    settlement_days: 1
+  - isin: IN0000009003
+    name: 364D T-Bill
+    instrument_class: treasury_bill
+    issuer: government_of_india
+    risk_tier: low
+    coupon_bps: 0
+    maturity_years: 1.0
+    lot_size_units: 1
+    settlement_days: 1
+
+  # ---- corporate bonds ----
+  - isin: INE000I07015
+    name: REL 7.25% 2029
+    instrument_class: corp_bond
+    issuer: reliance_group
+    risk_tier: medium
+    coupon_bps: 725
+    maturity_years: 5.0
+    lot_size_units: 1
+    settlement_days: 1
+  - isin: INE000I07023
+    name: REL 7.60% 2032
+    instrument_class: corp_bond
+    issuer: reliance_group
+    risk_tier: medium
+    coupon_bps: 760
+    maturity_years: 8.0
+    lot_size_units: 1
+    settlement_days: 1
+  - isin: INE009I07011
+    name: MRF 8.10% 2028
+    instrument_class: corp_bond
+    issuer: mrf_financing
+    risk_tier: high
+    coupon_bps: 810
+    maturity_years: 4.0
+    lot_size_units: 1
+    settlement_days: 1
+  - isin: INE040I07019
+    name: IREDA 7.90% 2031
+    instrument_class: corp_bond
+    issuer: ireda
+    risk_tier: high
+    coupon_bps: 790
+    maturity_years: 7.0
+    lot_size_units: 1
+    settlement_days: 1
+
+  # ---- liquid fund ----
+  - isin: IN0000008001
+    name: IDBI Liquid Fund Direct
+    instrument_class: liquid_fund
+    issuer: idbi_amc
+    risk_tier: low
+    coupon_bps: 0
+    lot_size_units: 1
+    settlement_days: 1
+  - isin: IN0000008002
+    name: SBI Liquid Fund Direct
+    instrument_class: liquid_fund
+    issuer: sbi_amc
+    risk_tier: low
+    coupon_bps: 0
+    lot_size_units: 1
+    settlement_days: 1

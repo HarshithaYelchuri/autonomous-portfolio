@@ -1,0 +1,15 @@
+# Fully pinned runtime dependency closure.
+# Resolved under CPython 3.11.9 / pip 26.3 on 2026-12-05.
+#
+# This is what the Docker image installs. It is transitive-complete, so
+# `pip install -r requirements.lock` cannot pull anything unexpected and a build
+# cannot drift because an upstream released a patch version overnight.
+#
+# Six packages total. That is the whole runtime dependency surface of a system
+# that manages 50 portfolios across 504 trading days.
+annotated-types==0.8.0
+pydantic==2.14.4
+pydantic-core==2.50.5
+PyYAML==6.0.4
+typing-extensions==4.16.0
+typing-inspection==0.4.5

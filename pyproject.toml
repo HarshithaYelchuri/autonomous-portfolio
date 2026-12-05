@@ -1,0 +1,59 @@
+[build-system]
+# Build-time only. The graded container does NOT pip-install this project; it
+# installs from requirements.lock and runs via PYTHONPATH, so the build backend is
+# not on the evaluation path at all. See Dockerfile.
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "yubi-apm"
+version = "0.1.0"
+description = "Autonomous Portfolio Management System with a deterministic compliance kernel (Yubi Campus Challenge, Problem 5)"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Nihith Yelchuri" }]
+
+# Runtime dependencies are deliberately tiny. The brief states that an
+# environment which fails container initialisation causes instant failure, so
+# every transitive package is a way to lose the majority of the score on an
+# upstream Tuesday-night release.
+#
+# No numpy. Money is integer paise and weights are basis points, so exact
+# integer arithmetic replaces float accumulation entirely - which removes a
+# class of cross-platform reproducibility bugs rather than mitigating them.
+#
+# Exact pins live in requirements.lock (resolved under CPython 3.11.9, including
+# transitive closure). These lower bounds are for `pip install -e .` ergonomics.
+dependencies = [
+    "pydantic>=2.14,<3",
+    "PyYAML>=6.0,<7",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=9.2",
+    "hypothesis>=6.170",
+]
+
+[project.scripts]
+apm = "apm.cli:main"
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q --strict-markers -p no:cacheprovider"
+pythonpath = ["src"]
+markers = [
+    "invariant: system invariant proofs (I1-I9)",
+    "slow: full 50x504 runs",
+    "adversarial: hostile-input and fault-injection suites",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"

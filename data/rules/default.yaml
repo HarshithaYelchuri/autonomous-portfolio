@@ -1,0 +1,146 @@
+# Active compliance rule set.
+#
+# This file is the entire enforcement policy. Adding a client, tightening a
+# ceiling, or retiring a rule is a commit to this file - no Python changes, no
+# new code path, no redeploy of logic.
+#
+# The kernel's guarantee is deliberately narrower than "all rules are correct":
+# it is that no order can bypass a declared rule, and that adding a rule can never
+# weaken enforcement. Rule *completeness* is a human control, reviewed here as
+# diffable data.
+#
+# `blocking: true` means a violation rejects the whole batch. `blocking: false`
+# records and reports without stopping the trade. Everything defaults to blocking,
+# because the safe default is to refuse.
+
+ruleset_id: yubi-p5-default
+version: "2026.10"
+rules:
+  - rule_id: mandate.class-allowlist
+    kind: class_allowlist
+    severity: critical
+    blocking: true
+    description: >-
+      No instrument class may be acquired unless it appears in the account's
+      permitted_classes allowlist. Absence of permission is prohibition.
+
+  - rule_id: mandate.max-weight-per-class
+    kind: max_weight_per_class
+    severity: critical
+    blocking: true
+    description: >-
+      Post-trade weight of each instrument class must not exceed the mandate cap.
+      Evaluated on the projected book, not on the order in isolation.
+
+  - rule_id: mandate.max-weight-per-issuer
+    kind: max_weight_per_issuer
+    severity: critical
+    blocking: true
+    description: >-
+      Aggregate post-trade exposure to a single issuer must not exceed the
+      mandate ceiling. Catches the case where two permitted instruments share an
+      obligor, which a per-instrument limit cannot see.
+    params:
+      max_weight_bps: 1500
+
+  - rule_id: mandate.max-issue-count
+    kind: max_issue_count
+    severity: medium
+    blocking: true
+    description: >-
+      Total distinct holdings after the batch must stay within the mandate's
+      operational limit.
+    params:
+      max_issues: 24
+
+  - rule_id: liquidity.min-cash-fraction
+    kind: min_cash_fraction
+    severity: high
+    blocking: true
+    description: >-
+      Post-trade cash must remain at or above the account's liquidity floor,
+      protecting scheduled withdrawal needs.
+
+  - rule_id: liquidity.no-negative-cash
+    kind: no_negative_cash
+    severity: critical
+    blocking: true
+    description: >-
+      Buys must be fully funded from current cash plus proceeds of sells in the
+      same batch. No implicit leverage through settlement timing.
+
+  - rule_id: exposure.no-short-selling
+    kind: no_short_selling
+    severity: critical
+    blocking: true
+    description: >-
+      A sell may never exceed the holding at the start of the tick unless the
+      mandate explicitly permits short selling.
+
+  - rule_id: mandate.restricted-instruments
+    kind: restricted_instruments
+    severity: critical
+    blocking: true
+    description: >-
+      Named exclusions from the client's restricted list, covering non-quantitative
+      prohibitions such as employer conflict or prior written instruction.
+
+  - rule_id: suitability.tier-band
+    kind: suitability_tier
+    severity: critical
+    blocking: true
+    description: >-
+      Instrument risk tier must be permissible for the client's risk grade under
+      the versioned suitability matrix. This is the rule that makes "unsuitable
+      trades" a machine-checkable property rather than an opinion.
+
+  - rule_id: execution.lot-size-multiple
+    kind: lot_size_multiple
+    severity: medium
+    blocking: true
+    description: >-
+      Quantity must be an integer multiple of the effective lot size, taking the
+      stricter of instrument lot and mandate lot.
+
+  - rule_id: execution.min-order-value
+    kind: min_order_value
+    severity: low
+    blocking: false
+    description: >-
+      Dust orders below the mandate minimum are reported. Advisory rather than
+      blocking by design, to demonstrate that severity is a policy choice and not
+      a hardcoded property of the kernel.
+    params:
+      min_value_paise: 10000
+
+  - rule_id: execution.max-single-order-fraction
+    kind: max_single_order_fraction
+    severity: high
+    blocking: true
+    description: >-
+      No single order may represent more than a fixed fraction of NAV, limiting
+      impact risk on thinly traded paper.
+    params:
+      max_fraction_bps: 3000
+
+  - rule_id: mandate.turnover-ceiling
+    kind: turnover_ceiling
+    severity: high
+    blocking: true
+    description: >-
+      Annualised turnover derived from the rolling traded notional must stay
+      inside the mandate ceiling. Enforced on the projected book so a batch cannot
+      churn past the limit in a single day.
+
+  # Staged rollout example. An enabled:false rule is excluded from the ruleset
+  # digest, so it can be committed and reviewed before it is switched on.
+  - rule_id: mandate.concentration-after-fill
+    kind: max_weight_per_issuer
+    severity: medium
+    blocking: true
+    enabled: false
+    description: >-
+      Placeholder for a stricter per-issuer ceiling applied after each individual
+      fill rather than after the batch. Disabled pending compliance sign-off.
+    params:
+      max_weight_bps: 1000

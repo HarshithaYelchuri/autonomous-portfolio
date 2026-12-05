@@ -1,0 +1,33 @@
+# Byte-compiled / optimised
+__pycache__/
+*.py[cod]
+*.so
+
+# Virtualenvs
+.venv/
+.venv311/
+venv/
+env/
+
+# Test / lint caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Local run artefacts. bench/results.json IS committed - it is the evidence
+# behind Section 6 - but per-run dumps are not.
+out/
+*.log
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Never commit credentials, even locally
+.env
+*.key
+*_token
