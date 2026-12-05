@@ -115,6 +115,13 @@ class RunMetrics:
     gate_latency_ms: list[float] = field(default_factory=list)
     tick_latency_ms: list[float] = field(default_factory=list)
     final_nav_paise: dict[str, int] = field(default_factory=dict)
+    #: Final marked value of held instruments per account, so the report can show how
+    #: much of the return gap is cash drag rather than signal quality.
+    final_invested_paise: dict[str, int] = field(default_factory=dict)
+    #: Per-account NAV in paise, one entry per tick. Held in memory for the metrics
+    #: layer only - deliberately NOT written to the ledger, which records decisions,
+    #: not a time series the report can recompute.
+    nav_series: dict[str, list[int]] = field(default_factory=dict)
     final_ledger_hash: str = ""
     wall_clock_ms: float = 0.0
     ruleset_digest: str = ""
@@ -531,10 +538,15 @@ class Pipeline:
                 self._merge(metrics, outcome.m)
 
             metrics.tick_latency_ms.append((time.perf_counter() - tick_started) * 1000.0)
+            for aid, st in states.items():
+                metrics.nav_series.setdefault(aid, []).append(st.nav_paise)
 
         metrics.accounts = len(mandates)
         metrics.ticks = cfg.ticks
         metrics.final_nav_paise = {a: states[a].nav_paise for a in sorted(states)}
+        metrics.final_invested_paise = {
+            a: states[a].invested_value_paise for a in sorted(states)
+        }
         metrics.ledger_records = len(self.ledger)
         metrics.wall_clock_ms = (time.perf_counter() - started) * 1000.0
 

@@ -56,6 +56,7 @@ def _build_parser() -> argparse.ArgumentParser:
         help="additional client book YAML to run against (repeatable)",
     )
     stress.add_argument("--scale-accounts", type=int, default=500)
+    sub.add_parser("report", help="run, compute performance, write out/report.md")
     validate = sub.add_parser("validate", help="load and check configuration only")
     validate.add_argument("--verbose", action="store_true")
     return parser
@@ -126,6 +127,20 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"\nFAIL: escaped={len(inj['escaped'])} breaches={out['total_breaches']}", file=sys.stderr)
                 return 1
             print("PASS: no illegal order escaped the gate; zero breaches under stress")
+            return 0
+
+        if args.command == "report":
+            from .report import write_report
+
+            pipeline = Pipeline(cfg)
+            metrics = pipeline.run()
+            out_dir = Path("out")
+            report = write_report(pipeline, metrics, out_dir)
+            p = report["portfolio"]
+            print(json.dumps({"portfolio": p, "run": report["run"]}, indent=2, sort_keys=True))
+            print(f"\nwrote out/report.md, out/performance.json, out/ledger.jsonl")
+            if metrics.executed_breaches or metrics.orphan_executions or not metrics.chain_intact:
+                return 1
             return 0
 
         # run

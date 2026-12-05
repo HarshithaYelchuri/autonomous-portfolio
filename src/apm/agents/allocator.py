@@ -16,35 +16,29 @@ from .base import Agent, AgentContext
 from ..schemas.mandate import InstrumentClass
 from ..schemas.orders import OrderBatch
 
-#: Strategic anchor per class, bps. Overridden per-account by mandate caps.
-_STRATEGIC: dict[InstrumentClass, int] = {
-    InstrumentClass.LARGE_EQUITY: 2500,
-    InstrumentClass.MID_SMALL_EQUITY: 1000,
-    InstrumentClass.INDEX_ETF: 1500,
-    InstrumentClass.GOLD_ETF: 1000,
-    InstrumentClass.GOVT_BOND: 2000,
-    InstrumentClass.CORP_BOND: 1000,
-    InstrumentClass.TREASURY_BILL: 500,
-    InstrumentClass.LIQUID_FUND: 500,
-}
-
-
 class AllocatorAgent(Agent):
     name = "allocator"
 
     def target_weights(self, ctx: AgentContext) -> dict[str, int]:
-        """isin -> target weight bps, already clipped to the mandate.
+        """isin -> target weight bps.
 
-        Three filters run before any arithmetic, because a proposal that is illegal
-        by construction wastes a gate cycle and pollutes the rejection statistics:
+        The mandate's per-class ceilings *are* the strategic policy allocation. An
+        earlier version used hard-coded base weights and split each class across a
+        fixed divisor, which left a conservative account targeting 3,582bps of a 6,116bps
+        allowance - it was running ~64% cash not because the client asked for it but
+        because the allocator was timid. Deploying the stated ceiling, then tilting
+        within it, is both simpler and what the mandate actually says.
+
+        Three filters run before any arithmetic, because a proposal that is illegal by
+        construction wastes a gate cycle and pollutes the rejection statistics:
 
         * restricted ISINs - a named exclusion is not a quantitative judgement
         * suitability      - a tier the grade cannot hold is not a candidate at all
-        * issuer concentration - spread across obligors, not just across papers
+        * issuer           - spread across obligors, not merely across papers
 
-        The last one matters more than it looks. Six sovereign instruments issued by
-        the same government are one credit exposure, and a per-instrument cap lets an
-        account be 100% government_of_india while every individual line looks fine.
+        The last one matters more than it looks. Six sovereign instruments issued by one
+        government are a single credit exposure, and a per-instrument limit lets an
+        account be 100% government_of_india while every line looks fine in isolation.
         """
         signals = ctx.signals or {}
         caps = {c.instrument_class: c.max_weight_bps for c in ctx.mandate.allocation_caps}
@@ -55,66 +49,60 @@ class AllocatorAgent(Agent):
         limits = ctx.limits
         issuer_cap = getattr(limits, "issuer_cap_bps", None) or ctx.mandate.max_single_issuer_bps
         max_lines = getattr(limits, "max_issues", None) or ctx.mandate.max_single_issue_count
-        cash_floor = (
-            getattr(limits, "min_cash_bps", None)
-            if getattr(limits, "min_cash_bps", None) is not None
-            else ctx.mandate.min_cash_bps
-        )
+        cash_floor = ctx.mandate.min_cash_bps
+        if getattr(limits, "min_cash_bps", None) is not None:
+            cash_floor = max(cash_floor, limits.min_cash_bps)
 
-        raw: dict[str, int] = {}
-        issuer_used: dict[str, int] = {}
-
-        # Seed issuer exposure from what is *already* held. Recomputing the budget
-        # from scratch each tick is what lets an account creep 200bps higher into the
-        # same obligor every single day without ever tripping a per-tick limit.
         nav_now = max(ctx.state.nav_paise, 1)
+        issuer_used: dict[str, int] = {}
         for held in ctx.state.positions.values():
             weight = int(held.market_value_paise * 10_000 // nav_now)
             issuer_used[held.issuer] = issuer_used.get(held.issuer, 0) + weight
 
+        # Admissible instruments grouped by class.
+        by_class: dict[object, list] = {}
         for inst in ctx.universe.instruments:
-            if inst.isin in restricted:
+            if inst.isin in restricted or inst.instrument_class not in permitted:
                 continue
-            if inst.instrument_class not in permitted:
-                continue
-
             if ctx.suitability is not None:
                 cell = ctx.suitability.cell(grade, inst.risk_tier)
                 if cell.permission.value in ("prohibited", "restricted"):
                     continue
             else:
                 cell = None
+            by_class.setdefault(inst.instrument_class, []).append((inst, cell))
 
-            base = _STRATEGIC.get(inst.instrument_class, 500)
-            tilt = int(base * signals.get(inst.isin, 0.0) * 0.20)
-            cap = caps.get(inst.instrument_class, 0)
-            # Spread a class allowance across its instruments rather than letting
-            # one instrument absorb the whole class budget.
-            per_issue_cap = max(cap // 6, 100)
-            target = max(0, min(base + tilt, cap, per_issue_cap))
-
-            if cell is not None and cell.permission.value == "limited":
-                target = min(target, cell.max_weight_bps)
-
-            remaining_issuer = max(issuer_cap - issuer_used.get(inst.issuer, 0), 0)
-            target = min(target, remaining_issuer)
-            if target <= 0:
+        raw: dict[str, int] = {}
+        for cls_ in sorted(by_class, key=lambda c: c.value):
+            candidates = by_class[cls_]
+            if not candidates:
                 continue
-
-            issuer_used[inst.issuer] = issuer_used.get(inst.issuer, 0) + target
-            raw[inst.isin] = target
-
-        # Retain existing lines as candidates at their current weight. Without this the
-        # top-N ranking only competes *new* ideas, so an account at its issue limit
-        # keeps adding lines on top of what it holds and the gate rejects every batch.
-        for isin, held in ctx.state.positions.items():
-            if isin in raw or isin in restricted:
+            budget = caps.get(cls_, 0)
+            if budget <= 0:
                 continue
-            if not ctx.universe.has(isin):
+            share = budget // len(candidates)
+            if share <= 0:
                 continue
-            weight = int(held.market_value_paise * 10_000 // nav_now)
-            if weight > 0:
-                raw[isin] = weight
+            for inst, cell in sorted(candidates, key=lambda ic: ic[0].isin):
+                target = share
+                if cell is not None and cell.permission.value == "limited":
+                    target = min(target, cell.max_weight_bps)
+                remaining_issuer = max(issuer_cap - issuer_used.get(inst.issuer, 0), 0)
+                target = min(target, remaining_issuer)
+                if target <= 0:
+                    continue
+                issuer_used[inst.issuer] = issuer_used.get(inst.issuer, 0) + target
+                raw[inst.isin] = target
+
+        # Tilt within the deployed budget. Signals may redistribute up to 20% of a
+        # line's weight but cannot manufacture permission or exceed the class ceiling.
+        for isin in list(raw):
+            inst = ctx.universe.by_isin(isin) if ctx.universe.has(isin) else None
+            if inst is None:
+                continue
+            cls_cap = caps.get(inst.instrument_class, 0)
+            tilt = int(raw[isin] * 0.20 * signals.get(isin, 0.0))
+            raw[isin] = max(0, min(raw[isin] + tilt, cls_cap))
 
         total = sum(raw.values())
         headroom = 10_000 - cash_floor
@@ -122,19 +110,24 @@ class AllocatorAgent(Agent):
             scale = headroom / total
             raw = {k: int(v * scale) for k, v in raw.items()}
 
-        # Honour the account's operational issue limit by keeping the strongest
-        # candidates. Without this the allocator targets the entire universe, and a
-        # client who asked for at most 10 holdings gets a 28-line portfolio that the
-        # gate can only ever reject.
-        limit = max_lines
-        if len(raw) > limit:
+        # Retain existing lines as candidates at their current weight, so the top-N
+        # ranking competes existing against new rather than adding on top of a book
+        # that is already at its issue limit.
+        for isin, held in ctx.state.positions.items():
+            if isin in raw or isin in restricted or not ctx.universe.has(isin):
+                continue
+            weight = int(held.market_value_paise * 10_000 // nav_now)
+            if weight > 0:
+                raw[isin] = weight
+
+        if len(raw) > max_lines:
             ranked = sorted(
                 raw.items(),
-                key=lambda kv: (-(kv[1] * (1_0000 + int(2000 * signals.get(kv[0], 0.0)))), kv[0]),
+                key=lambda kv: (-(kv[1] * (10_000 + int(2000 * signals.get(kv[0], 0.0)))), kv[0]),
             )
-            raw = dict(ranked[:limit])
+            raw = dict(ranked[:max_lines])
 
-        return raw
+        return {k: v for k, v in raw.items() if v > 0}
 
     def propose(self, ctx: AgentContext) -> OrderBatch:
         # Sizing is the execution agent's job; the allocator only states intent.

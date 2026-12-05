@@ -14,6 +14,7 @@ the design is coherent, whereas a proposal that needs rejecting every tick is no
 from __future__ import annotations
 
 from .base import Agent, AgentContext
+from ..kernel.evaluators import CONSTRUCTION_RESET_TICK
 from ..schemas.orders import Order, OrderBatch, Side
 
 
@@ -44,8 +45,17 @@ class ExecutionAgent(Agent):
         # ~8,000 batches over the run, and the account is permanently stuck at
         # whatever it held on day one - compliant, and useless. Budgeting here makes
         # the gate a backstop rather than the place where every batch dies.
-        turnover_budget = int(
-            nav * (getattr(limits, "max_tick_turnover_bps", 0) or 0) // 10_000
+        #
+        # Initial deployment is exempt. The kernel already resets the turnover window at
+        # CONSTRUCTION_RESET_TICK because buying a portfolio for the first time is not
+        # "churn"; throttling it per tick meant accounts took weeks to get invested and
+        # lost ~12% to an equal-weight buy-and-hold. Enforcing the exemption in the
+        # agent as well as the gate keeps the two layers telling the same story.
+        constructing = ctx.tick < CONSTRUCTION_RESET_TICK
+        turnover_budget = (
+            int(nav * (getattr(limits, "max_tick_turnover_bps", 0) or 0) // 10_000)
+            if not constructing
+            else nav
         )
 
         for drift in sorted(drifts, key=lambda d: (d.target_bps != 0, d.isin)):
