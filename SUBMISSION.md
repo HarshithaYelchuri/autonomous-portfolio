@@ -2,7 +2,7 @@
 
 **Problem:** 5 — Autonomous Portfolio Management System
 **Candidate:** Harshitha Yelchuri
-**Institution & Roll:** `<INSTITUTION>` | `<ROLL_NUMBER>`
+**Institution & Roll:** VIT-AP UNIVERSITY (VELLORE INSTITUTE OF TECHNOLOGY-AMARAVATI) | 23BCE20135
 **GitHub Repository:** `<REPO_URL>`
 **Target Commit Hash:** `<COMMIT_SHA>`
 
