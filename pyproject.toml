@@ -11,7 +11,7 @@ version = "0.1.0"
 description = "Autonomous Portfolio Management System with a deterministic compliance kernel (Yubi Campus Challenge, Problem 5)"
 requires-python = ">=3.11"
 license = { text = "MIT" }
-authors = [{ name = "Nihith Yelchuri" }]
+authors = [{ name = "Harshitha Yelchuri" }]
 
 # Runtime dependencies are deliberately tiny. The brief states that an
 # environment which fails container initialisation causes instant failure, so

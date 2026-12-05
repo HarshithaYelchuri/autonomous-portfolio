@@ -1182,7 +1182,7 @@ mandates:
   initial_aum_paise: 754706600
   mandate_version: '1'
 - account_id: APM-0029
-  holder_name: Nihith Saxena
+  holder_name: Ananya Saxena
   college_roll_ref: 21BCE07028
   risk_grade: moderate
   onboarding_date: 2024-06-30
@@ -1688,7 +1688,7 @@ mandates:
   initial_aum_paise: 252813300
   mandate_version: '1'
 - account_id: APM-0041
-  holder_name: Nihith Iyer
+  holder_name: Ananya Iyer
   college_roll_ref: 21BCE07040
   risk_grade: moderate
   onboarding_date: 2024-01-01
@@ -2068,7 +2068,7 @@ mandates:
   initial_aum_paise: 1923617400
   mandate_version: '1'
 - account_id: APM-0050
-  holder_name: Nihith Sharma
+  holder_name: Ananya Sharma
   college_roll_ref: 21BCE07049
   risk_grade: moderate
   onboarding_date: 2024-08-18

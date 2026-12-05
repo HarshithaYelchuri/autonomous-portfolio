@@ -1,8 +1,8 @@
 # Submission Header
 
 **Problem:** 5 — Autonomous Portfolio Management System
-**Candidate:** Nihith Yelchuri
-**Institution & Roll:** VVIT | `<ROLL_NUMBER>`
+**Candidate:** Harshitha Yelchuri
+**Institution & Roll:** `<INSTITUTION>` | `<ROLL_NUMBER>`
 **GitHub Repository:** `<REPO_URL>`
 **Target Commit Hash:** `<COMMIT_SHA>`
 

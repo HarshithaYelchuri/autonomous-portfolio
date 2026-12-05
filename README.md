@@ -1,6 +1,6 @@
 # Yubi Campus Challenge — Problem 5: Autonomous Portfolio Management System
 
-**Candidate:** Nihith Yelchuri · **Institution:** VVIT · **Roll:** `<FILL_IN>`
+**Candidate:** Harshitha Yelchuri · **Institution:** `<INSTITUTION>` · **Roll:** `<ROLL_NUMBER>`
 **Problem 5 — Autonomous Portfolio Management System**
 
 Multi-agent continuous asset management across **50 client accounts** over a

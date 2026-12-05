@@ -34,7 +34,7 @@ from apm.schemas.mandate import InstrumentClass, RiskGrade  # noqa: E402
 
 FIRST_NAMES = [
     "Aarav", "Ananya", "Arjun", "Diya", "Ishaan", "Kavya", "Kabir", "Meera",
-    "Nikhil", "Nihith", "Priya", "Rohan", "Saanvi", "Siddharth", "Tanvi", "Vivaan",
+    "Nikhil", "Ananya", "Priya", "Rohan", "Saanvi", "Siddharth", "Tanvi", "Vivaan",
     "Aditi", "Rhea", "Karthik", "Meghana",
 ]
 LAST_NAMES = [
