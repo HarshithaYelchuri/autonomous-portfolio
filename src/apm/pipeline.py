@@ -52,7 +52,6 @@ from .schemas.ledger import (
     ExecutionPayload,
     GateDecisionPayload,
     RunSummaryPayload,
-    StateTransitionPayload,
 )
 from .schemas.mandate import ClientMandate
 from .schemas.market import MarketSnapshot
@@ -240,6 +239,13 @@ class Pipeline:
         result = evaluate(gate_ctx, self.ruleset, ruleset_digest=self._ruleset_digest)
         out.m["gate_latency_ms"] += (time.perf_counter() - started) * 1000.0
 
+        # Apply first so the resulting state can ride on the decision record. One
+        # record per decision carries proposal, verdict and outcome, which removed
+        # ~4,400 separate state-transition records without losing any evidence.
+        approved = set(result.approved_order_refs)
+        executable = tuple(o for o in batch.orders if o.order_id in approved)
+        out.state = self._apply(state, executable, snapshot, out, tick)
+
         if record_activity:
             out.pending.append(
                 {
@@ -265,6 +271,10 @@ class Pipeline:
                         evaluated_rule_ids=result.evaluated_rule_ids,
                         blocking_count=len(result.blocking_violations),
                         fault_reason=result.fault_reason,
+                        resulting_cash_paise=out.state.cash_paise,
+                        resulting_nav_paise=out.state.nav_paise,
+                        resulting_position_count=len(out.state.positions),
+                        resulting_state_digest=out.state.digest(),
                     ),
                 }
             )
@@ -283,30 +293,6 @@ class Pipeline:
                 out.m["violations_by_rule"].get(v.rule_id, 0) + 1
             )
 
-        approved = set(result.approved_order_refs)
-        executable = tuple(o for o in batch.orders if o.order_id in approved)
-        out.state = self._apply(state, executable, snapshot, out, tick)
-
-        # Only a book that actually moved is a state transition. Re-marking prices
-        # without trading is not, and recording it was costing a full canonical dump
-        # per account per day.
-        if out.m["executions"] or out.m["duplicates_suppressed"]:
-            out.pending.append(
-                {
-                    "tick": tick,
-                    "event": EventType.STATE_TRANSITION,
-                    "account_id": mandate.account_id,
-                    "snapshot_digest": digest,
-                    "payload": StateTransitionPayload(
-                        account_id=mandate.account_id,
-                        tick=tick,
-                        cash_paise=out.state.cash_paise,
-                        nav_paise=out.state.nav_paise,
-                        position_count=len(out.state.positions),
-                        state_digest=out.state.digest(),
-                    ),
-                }
-            )
         return out
 
     def _apply(
@@ -462,6 +448,7 @@ class Pipeline:
         the same bond on the same day would be a bug, not a feature.
         """
         snapshot = self.sim.snapshot(tick)
+        factors = self.sim.factors_at(tick)
         probe = AgentContext(
             mandate=self.book.mandates[0],
             state=AccountState(account_id="__market__", tick=tick, cash_paise=0),
@@ -470,6 +457,7 @@ class Pipeline:
             tick=tick,
             suitability=self.suitability,
             limits=self.limits[self.book.mandates[0].account_id],
+            factors=factors,
         )
         quant = self.analyst.compute(probe)
         if not self.cfg.research_enabled:

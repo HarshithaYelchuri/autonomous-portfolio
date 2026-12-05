@@ -51,7 +51,14 @@ class RebalancerAgent(Agent):
         for isin, target in sorted(effective.items()):
             current = ctx.state.weight_bps(isin)
             drift = Drift(isin=isin, current_bps=current, target_bps=target)
-            if abs(drift.delta_bps) >= self.band_bps:
+            # A zero target is an instruction to exit, not a suggestion gated on
+            # drift size. Without this, a position worth less than one band never
+            # generates a sell, permanently occupies a slot under the issue-count
+            # limit, and every subsequent buy is rejected - the account deadlocks
+            # while remaining perfectly compliant on paper.
+            if target == 0 and current > 0:
+                out.append(drift)
+            elif abs(drift.delta_bps) >= self.band_bps:
                 out.append(drift)
         return out
 

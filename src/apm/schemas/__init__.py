@@ -23,7 +23,6 @@ from .ledger import (
     LedgerRecord,
     LedgerTail,
     RunSummaryPayload,
-    StateTransitionPayload,
 )
 from .mandate import (
     AllocationCap,
@@ -86,7 +85,6 @@ __all__ = [
     "RuleSet",
     "RunSummaryPayload",
     "Side",
-    "StateTransitionPayload",
     "StrictModel",
     "SuitabilityCell",
     "SuitabilityMatrix",

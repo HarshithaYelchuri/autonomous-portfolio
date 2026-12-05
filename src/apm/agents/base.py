@@ -39,6 +39,8 @@ class AgentContext:
     tick: int
     suitability: SuitabilityMatrix | None = None
     limits: object | None = None
+    #: isin -> (momentum, volatility), computed once per tick from the price path.
+    factors: dict[str, tuple[float, float]] | None = None
     #: Signals produced upstream this tick, keyed by instrument.
     signals: dict[str, float] | None = None
 

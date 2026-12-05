@@ -20,6 +20,7 @@ Determinism
 
 from __future__ import annotations
 
+import math
 from datetime import date, timedelta
 
 from .rng import derive_seed, Xoshiro256StarStar
@@ -92,6 +93,11 @@ class MarketSimulator:
         # 504 snapshots, each read by 50 accounts per tick. Hashing on demand meant
         # the same 28-instrument price map was canonicalised 25,200 times.
         self._digests = [s.snapshot_digest() for s in self._snapshots]
+        self._series = {
+            isin: [snap.prices_paise[isin] for snap in self._snapshots if isin in snap.prices_paise]
+            for isin in universe.isins
+        }
+        self._factor_cache: dict[tuple[int, int, int], dict[str, tuple[float, float]]] = {}
 
     def snapshot_digest(self, tick: int) -> str:
         return self._digests[tick]
@@ -143,6 +149,57 @@ class MarketSimulator:
 
     def snapshot(self, tick: int) -> MarketSnapshot:
         return self._snapshots[tick]
+
+    def price_series(self, isin: str) -> list[int]:
+        """Full close series for one instrument, indexable by tick.
+
+        Built once at construction rather than walked per query: the analyst needs
+        a 63-day lookback for every instrument on every tick, and reconstructing that
+        from snapshots each time would be O(ticks^2) across the run.
+        """
+        return self._series[isin]
+
+    def factors_at(self, tick: int, *, mom_lookback: int = 63, vol_lookback: int = 21) -> dict:
+        """Deterministic factor panel for one tick, computed once and shared.
+
+        momentum = log price change over ``mom_lookback`` bars
+        volatility = stdev of daily log returns over ``vol_lookback`` bars
+
+        Both are pure functions of the price path, so they are recomputable from the
+        ledger's snapshot digests during a defense if challenged.
+        """
+        key = (tick, mom_lookback, vol_lookback)
+        cached = self._factor_cache.get(key)
+        if cached is not None:
+            return cached
+
+        out: dict[str, tuple[float, float]] = {}
+        for isin in self._series:
+            series = self._series[isin]
+            if tick < 1:
+                out[isin] = (0.0, 0.0)
+                continue
+
+            start = max(0, tick - mom_lookback)
+            p0, p1 = series[start], series[tick]
+            momentum = math.log(p1 / p0) if p0 > 0 and p1 > 0 else 0.0
+
+            vstart = max(1, tick - vol_lookback)
+            rets: list[float] = []
+            for i in range(vstart, tick + 1):
+                prev, cur = series[i - 1], series[i]
+                if prev > 0 and cur > 0:
+                    rets.append(math.log(cur / prev))
+            if len(rets) >= 2:
+                mean = sum(rets) / len(rets)
+                var = sum((r - mean) ** 2 for r in rets) / (len(rets) - 1)
+                vol = math.sqrt(var)
+            else:
+                vol = 0.0
+            out[isin] = (momentum, vol)
+
+        self._factor_cache[key] = out
+        return out
 
     def regime_at(self, tick: int) -> str:
         return self._regimes[tick]

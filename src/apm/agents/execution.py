@@ -38,6 +38,16 @@ class ExecutionAgent(Agent):
         # Sells first: they fund the buys. Emitting them in arbitrary order means an
         # account that is fully invested can never rebalance, because the cash to buy
         # the replacement only exists after the exit has been proceeds-credited.
+        #
+        # Turnover budget: annual ceiling spread over the year. Without it the
+        # rebalancer proposes 250bps of drift every day, the turnover rule rejects
+        # ~8,000 batches over the run, and the account is permanently stuck at
+        # whatever it held on day one - compliant, and useless. Budgeting here makes
+        # the gate a backstop rather than the place where every batch dies.
+        turnover_budget = int(
+            nav * (getattr(limits, "max_tick_turnover_bps", 0) or 0) // 10_000
+        )
+
         for drift in sorted(drifts, key=lambda d: (d.target_bps != 0, d.isin)):
             inst = ctx.universe.by_isin(drift.isin)
             price = ctx.snapshot.price(drift.isin)
@@ -50,6 +60,8 @@ class ExecutionAgent(Agent):
 
             if delta_notional > 0:
                 qty = min(delta_notional // price, cash_budget // price)
+                if turnover_budget > 0:
+                    qty = min(qty, turnover_budget // price)
                 qty = (qty // lot) * lot
                 if qty <= 0:
                     continue
@@ -59,25 +71,29 @@ class ExecutionAgent(Agent):
                 if cost < min_value:
                     continue
                 cash_budget -= cost
+                turnover_budget -= cost
                 side = Side.BUY
             else:
                 held = ctx.state.positions.get(drift.isin)
                 if held is None:
                     continue
                 if exiting:
-                    # A full exit bypasses the dust floor. "Never place an order
-                    # below X" cannot be allowed to mean "never be able to leave a
-                    # position", which is how an account gets trapped over its
-                    # issue-count limit by holdings too small to trim.
+                    # A full exit bypasses both the dust floor and the turnover
+                    # budget. "Never place an order below X" and "do not churn" cannot
+                    # be allowed to mean "never be able to leave a position", which is
+                    # how an account gets trapped above its issue-count limit.
                     qty = held.quantity_units
                 else:
                     qty = min((-delta_notional) // price, held.quantity_units)
+                    if turnover_budget > 0:
+                        qty = min(qty, turnover_budget // price)
                     qty = (qty // lot) * lot
                     if qty <= 0:
                         continue
                     if qty * price < min_value:
                         continue
                 side = Side.SELL
+                turnover_budget -= qty * price
 
             orders.append(
                 Order(

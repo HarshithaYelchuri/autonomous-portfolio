@@ -32,7 +32,6 @@ class EventType(str, Enum):
     GATE_DECISION = "gate_decision"
     EXECUTION = "execution"
     DUPLICATE_SUPPRESSED = "duplicate_suppressed"
-    STATE_TRANSITION = "state_transition"
     TICK_END = "tick_end"
     RUN_SUMMARY = "run_summary"
 
@@ -63,6 +62,12 @@ class GateDecisionPayload(StrictModel):
     evaluated_rule_ids: tuple[str, ...] = ()
     blocking_count: int = Field(default=0, ge=0)
     fault_reason: str | None = None
+    #: Resulting account state, folded in from what used to be a separate
+    #: state-transition record.
+    resulting_cash_paise: int = Field(default=0, ge=0)
+    resulting_nav_paise: int = Field(default=0, ge=0)
+    resulting_position_count: int = Field(default=0, ge=0)
+    resulting_state_digest: str = ""
 
 
 class ExecutionPayload(StrictModel):
@@ -75,18 +80,6 @@ class ExecutionPayload(StrictModel):
     idempotency_key: str
     cash_before_paise: int = Field(ge=0)
     cash_after_paise: int = Field(ge=0)
-
-
-class StateTransitionPayload(StrictModel):
-    """Post-tick account state, hashed so divergence is detectable."""
-
-    account_id: str
-    tick: int = Field(ge=0)
-    cash_paise: int = Field(ge=0)
-    nav_paise: int = Field(ge=0)
-    position_count: int = Field(ge=0)
-    #: Hash of the full AccountState. A mismatch on replay means nondeterminism.
-    state_digest: str
 
 
 class RunSummaryPayload(StrictModel):
@@ -115,7 +108,6 @@ class RunSummaryPayload(StrictModel):
 AnyPayload = (
 GateDecisionPayload
     | ExecutionPayload
-    | StateTransitionPayload
     | RunSummaryPayload
 )
 

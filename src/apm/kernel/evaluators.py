@@ -115,6 +115,10 @@ class EffectiveLimits:
     lot_size: int
     min_order_value_paise: int
     max_single_order_fraction_bps: int
+    #: Maximum traded notional this tick, in bps of NAV, that keeps annualised
+    #: turnover inside the ceiling. Agents budget against this so the gate becomes a
+    #: backstop rather than the place where every batch dies.
+    max_tick_turnover_bps: int
 
 
 def effective_limits(ruleset, mandate: ClientMandate) -> EffectiveLimits:
@@ -125,6 +129,7 @@ def effective_limits(ruleset, mandate: ClientMandate) -> EffectiveLimits:
     lot = mandate.lot_size_units
     min_value = mandate.min_order_value_paise
     fraction = 3000
+    annual_turnover = mandate.max_annual_turnover_bps
 
     for rule in ruleset.active():
         if rule.kind is RuleKind.MAX_WEIGHT_PER_ISSUER:
@@ -137,6 +142,15 @@ def effective_limits(ruleset, mandate: ClientMandate) -> EffectiveLimits:
             min_value = max(min_value, int(rule.params.get("min_value_paise", min_value)))
         elif rule.kind is RuleKind.MAX_SINGLE_ORDER_FRACTION:
             fraction = min(fraction, int(rule.params.get("max_fraction_bps", fraction)))
+        elif rule.kind is RuleKind.TURNOVER_CEILING:
+            annual_turnover = min(
+                annual_turnover, int(rule.params.get("max_annual_turnover_bps", annual_turnover))
+            )
+
+    # Spread the annual ceiling evenly over the year. A floor of 25bps keeps a
+    # genuinely tight mandate from producing a zero budget that blocks every trade,
+    # including the ones needed to reduce an existing breach.
+    tick_turnover = max(annual_turnover // 252, 25)
 
     return EffectiveLimits(
         issuer_cap_bps=max(issuer, 0),
@@ -145,6 +159,7 @@ def effective_limits(ruleset, mandate: ClientMandate) -> EffectiveLimits:
         lot_size=max(lot, 1),
         min_order_value_paise=max(min_value, 0),
         max_single_order_fraction_bps=max(fraction, 0),
+        max_tick_turnover_bps=tick_turnover,
     )
 
 
