@@ -4,7 +4,7 @@
 **Candidate:** Harshitha Yelchuri
 **Institution & Roll:** VIT-AP UNIVERSITY (VELLORE INSTITUTE OF TECHNOLOGY-AMARAVATI) | 23BCE20135
 **GitHub Repository:** https://github.com/HarshithaYelchuri/autonomous-portfolio
-**Target Commit Hash:** `<COMMIT_SHA>`
+**Target Commit Hash:** 40c9913ba57c57b9bb2c53595bac1bb6ee363d8a
 
 ## 1. Problem Definition
 
