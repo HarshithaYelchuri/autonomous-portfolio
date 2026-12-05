@@ -2,8 +2,8 @@
 
 **Problem:** 5 — Autonomous Portfolio Management System
 **Candidate:** Harshitha Yelchuri
-**Institution & Roll:** `<INSTITUTION>` | `<ROLL_NUMBER>`
-**GitHub Repository:** `<REPO_URL>`
+**Institution & Roll:** VIT-AP University (Vellore Institute of Technology-Amaravati) | 23BCE20135
+**GitHub Repository:** https://github.com/HarshithaYelchuri/autonomous-portfolio
 **Target Commit Hash:** `<COMMIT_SHA>`
 
 ## 1. Problem Definition
@@ -27,8 +27,8 @@ global 1500bps issuer cap silently overrode a conservative client's 800bps.
 
 ## 3. User Interface
 
-CLI (`run`, `bench`, `stress`, `report`, `validate`) writing `out/report.md` and a JSONL
-ledger. The report renders *from the audit trail*, so it cannot disagree with the evidence.
+CLI (`run`, `bench`, `stress`, `report`, `validate`) writing `out/report.md`. The report
+renders *from the audit trail*, so it cannot disagree with evidence.
 
 ## 4. System Architecture & Technical Approach
 
