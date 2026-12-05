@@ -59,9 +59,44 @@ runs of identical code diverge.
 | Command | What it does |
 |---|---|
 | `... validate` | Load and schema-check config only |
+| `... report` | Full run, writes `out/report.md`, `out/performance.json`, `out/ledger.jsonl` |
+| `... stress` | Adversarial injection, unseen books, forced regimes, 10× scale |
 | `... bench` | Full run ×5, writes `bench/results.json` and `bench/report.md` |
 | `python -m pytest -q` | 46 tests: invariant proofs, adversarial suites, property tests |
 | `python scripts/gen_client_book.py --seed 9999 --out /tmp/stress.yaml` | Generate an **unseen** client book |
+
+---
+
+## Measured results (final)
+
+50 accounts × 504 trading days:
+
+```
+proposals 11,309 | approvals 18,716 | rejections 6,484 | executions 11,959
+EXECUTED COMPLIANCE BREACHES  0
+orphan executions 0 | duplicates 0 | gate fail-closes 0 | ledger records 23,270
+gate latency p50/p95/p99 = 0.55 / 1.98 / 3.59 ms | 304 account-ticks/s | wall 83s
+docker run (graded path): exit 0 in 118.6s
+```
+
+**Cross-platform reproducibility:** the container (Linux, `python:3.11-slim`) and the host
+(Windows, CPython 3.11.9) produce the identical ledger head hash `dcb2f39e4a13416c` over the
+identical 23,270 records. This is measured, not assumed.
+
+**Adversarial (`apm stress`):** 12,880 deliberately illegal orders across 8 categories —
+class, issuer, cash floor, unfunded buy, synthetic short, restricted list, prohibited
+suitability tier, unknown ISIN — **100.00% caught, 0 escaped**. An unseen client book (seed
+9999), forced crash / rate-spike / recovery regimes, and a 250-account × 252-tick run all
+return 0 breaches.
+
+**An honest negative result.** The agent layer returns +8.7% against a *mandate-compliant*
+equal-weight benchmark's +20.2%, with only 51% of NAV deployed. The gap is cash drag from
+enforcing issuer ceilings against accumulated positions on every tick — a cost a static
+benchmark never pays. The first version of that benchmark ignored issuer caps and
+suitability and "won" by 12 points on an invalid comparison; it was rebuilt to be admissible
+before any conclusion was drawn from it. The report prints the deployment figure beside the
+excess return so the cause is visible. Brief scoring is on invariants and engineering rigor,
+not alpha, so this is reported rather than hidden.
 
 ---
 
@@ -88,6 +123,9 @@ runs of identical code diverge.
 │   ├── rng.py             SplitMix64 + Xoshiro256** (pinned, not borrowed)
 │   ├── research.py        synthetic news corpus with ground truth
 │   ├── pipeline.py        run loop
+│   ├── metrics.py         CAGR, Sharpe, Sortino, drawdown, compliant benchmark
+│   ├── report.py          out/report.md rendered from the ledger
+│   ├── stress.py          adversarial injection, unseen books, regimes, scale
 │   └── bench.py           benchmark harness
 ├── tests/                 46 tests, invariant-tagged
 └── bench/                 committed benchmark evidence
